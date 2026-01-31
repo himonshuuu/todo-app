@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/platform/database/client"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String  @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  email        String  @unique
+  username     String  @unique
+  passwordHash String? @map("password_hash")
+  avatar       String?
+  bio          String?
+
+  provider             String?
+  providerId           String? @map("provider_id")
+  providerAccessToken  String? @map("provider_access_token")
+  providerRefreshToken String? @map("provider_refresh_token")
+
+  settings Json   @default("{}")
+  timezone String @default("UTC")
+
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  lastActiveAt DateTime @default(now()) @map("last_active_at")
+
+  folders             Folder[]
+  tasks               Task[]           @relation("TaskCreator")
+  assignedTasks       Task[]           @relation("TaskAssignee")
+  teamsOwned          Team[]           @relation("TeamOwner")
+  teamMemberships     TeamMember[]
+  comments            Comment[]
+  activities          Activity[]
+  notifications       Notification[]
+  sentInvitations     TeamInvitation[] @relation("InvitationSender")
+  receivedInvitations TeamInvitation[] @relation("InvitationReceiver")
+
+  @@map("users")
+}
+
+model Folder {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  color       String  @default("#6366f1")
+  icon        String?
+  description String?
+  position    Int     @default(0)
+
+  userId String  @map("user_id") @db.ObjectId
+  teamId String? @map("team_id") @db.ObjectId
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team  Team?  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  tasks Task[]
+
+  @@unique([userId, title], name: "user_folder_unique")
+  @@unique([teamId, title], name: "team_folder_unique")
+  @@map("folders")
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+  ARCHIVED
+}
+
+model Task {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  description String?
+
+  priority    TaskPriority @default(MEDIUM)
+  status      TaskStatus   @default(TODO)
+  completed   Boolean      @default(false) @map("completed_status")
+  completedAt DateTime?    @map("completed_at")
+
+  dueDate   DateTime? @map("due_date")
+  startDate DateTime? @map("start_date")
+  reminder  DateTime?
+
+  tags     String[] @default([])
+  position Int      @default(0)
+
+  folderId     String?  @map("folder_id") @db.ObjectId
+  createdById  String  @map("created_by_id") @db.ObjectId
+  assignedToId String? @map("assigned_to_id") @db.ObjectId
+  teamId       String? @map("team_id") @db.ObjectId
+  parentTaskId String? @map("parent_task_id") @db.ObjectId
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  folder     Folder? @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  createdBy  User   @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  assignedTo User?  @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  team       Team?  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  parentTask Task?  @relation("SubTasks", fields: [parentTaskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  subTasks   Task[]     @relation("SubTasks")
+  comments   Comment[]
+  activities Activity[]
+
+  @@index([folderId])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([teamId])
+  @@index([dueDate])
+  @@index([status])
+  @@map("tasks")
+}
+
+model Team {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  color       String  @default("#8b5cf6")
+  description String?
+  avatar      String?
+
+  isPublic Boolean @default(false) @map("is_public")
+  settings Json    @default("{}")
+
+  ownerId String @map("owner_id") @db.ObjectId
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  owner       User             @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members     TeamMember[]
+  folders     Folder[]
+  tasks       Task[]
+  invitations TeamInvitation[]
+  activities  Activity[]
+
+  @@unique([ownerId, name], name: "team_name_unique")
+  @@index([ownerId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  userId String @map("user_id") @db.ObjectId
+  teamId String @map("team_id") @db.ObjectId
+
+  role        String @default("member")
+  permissions Json   @default("{\"canEdit\": true, \"canDelete\": false, \"canInvite\": false}")
+
+  joinedAt  DateTime @default(now()) @map("joined_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId], name: "unique_team_member")
+  @@index([userId])
+  @@index([teamId])
+  @@map("team_members")
+}
+
+model TeamInvitation {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  teamId      String  @map("team_id") @db.ObjectId
+  invitedById String  @map("invited_by_id") @db.ObjectId
+  invitedId   String? @map("invited_id") @db.ObjectId
+  email       String?
+
+  role   String @default("member")
+  status String @default("pending")
+  token  String @unique
+
+  expiresAt   DateTime  @map("expires_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  respondedAt DateTime? @map("responded_at")
+
+  team      Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  invitedBy User  @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Cascade)
+  invited   User? @relation("InvitationReceiver", fields: [invitedId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
+  @@index([email])
+  @@index([status])
+  @@map("team_invitations")
+}
+
+model Comment {
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+  content String
+
+  taskId String @map("task_id") @db.ObjectId
+  userId String @map("user_id") @db.ObjectId
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([userId])
+  @@map("comments")
+}
+
+model Activity {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  action     String
+  entityType String @map("entity_type")
+  entityId   String @map("entity_id") @db.ObjectId
+
+  changes Json? @default("{}")
+
+  userId String  @map("user_id") @db.ObjectId
+  taskId String? @map("task_id") @db.ObjectId
+  teamId String? @map("team_id") @db.ObjectId
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  team Team? @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([taskId])
+  @@index([teamId])
+  @@index([createdAt])
+  @@map("activities")
+}
+
+model Notification {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  type    String
+  title   String
+  message String
+
+  data Json? @default("{}")
+
+  read Boolean @default(false)
+  link String?
+
+  userId String @map("user_id") @db.ObjectId
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  readAt    DateTime? @map("read_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([createdAt])
+  @@map("notifications")
+}

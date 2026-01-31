@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "uniwind";
+
+@theme inline {
+  --font-sans-400: "Inter_400Regular";
+  --font-sans-600: "Inter_600Regular";
+  --font-sans-700: "Inter_700Regular";
+}

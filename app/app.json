@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "scheme": "taskflow",
+    "userInterfaceStyle": "dark",
+    "orientation": "default",
+    "backgroundColor": "#18181A",
+    "web": {
+      "output": "static"
+    },
+    "name": "TaskFlow",
+    "slug": "taskflow",
+    "owner": "himonshuuu",
+    "plugins": [
+      "expo-font",
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./src/assets/images/icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#18181A",
+          "dark": {
+            "backgroundColor": "#18181A"
+          }
+        }
+      ],
+      "expo-secure-store",
+      "expo-notifications"
+    ],
+    "android": {
+      "package": "com.himonshuuu.taskflow",
+      "googleServicesFile": "./google-services.json"
+    },
+    "ios": {
+      "bundleIdentifier": "com.himonshuuu.taskflow"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "108060e8-a45b-4225-a3f3-3cc1dc4a23f5"
+      }
+    }
+  }
+}

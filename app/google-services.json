@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "532154509941",
+    "project_id": "project-b782f",
+    "storage_bucket": "project-b782f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:532154509941:android:80b45377ebc38ca367e63c",
+        "android_client_info": {
+          "package_name": "com.himonshuuu.taskflow"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAlTeay-JLK1_4GXVUVQ4tdhN8miT__c4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
